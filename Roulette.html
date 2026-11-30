@@ -1,0 +1,1977 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Elegant Roulette</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    :root {
+      --felt: #0b5c3b;
+      --felt-dark: #083d28;
+      --gold: #d4af37;
+      --gold-light: #f0d77b;
+      --cream: #f5f0e6;
+      --shadow: rgba(0,0,0,0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: radial-gradient(ellipse at center, #1a1a2e 0%, #0f0f1a 70%);
+      color: var(--cream);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ===== タイトル画面 ===== */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a14 80%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      transition: opacity 0.5s ease, visibility 0.5s;
+    }
+    #title-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+    .logo {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.2rem, 8vw, 3.6rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      background: linear-gradient(180deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.3rem;
+    }
+    .subtitle {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.4em;
+      color: #999;
+      margin-bottom: 2.8rem;
+    }
+    .menu-btn {
+      width: min(280px, 80vw);
+      padding: 1rem 1.5rem;
+      margin: 0.55rem 0;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--cream);
+      background: linear-gradient(180deg, #2a2a40 0%, #1a1a2e 100%);
+      border: 1px solid rgba(212,175,55,0.4);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .menu-btn:hover {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(212,175,55,0.25);
+      transform: translateY(-2px);
+    }
+
+    /* ===== モーダル ===== */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1100;
+    }
+    .modal.show { display: flex; }
+    .modal-content {
+      background: linear-gradient(160deg, #1e1e32, #141422);
+      border: 1px solid rgba(212,175,55,0.35);
+      border-radius: 16px;
+      padding: 2rem;
+      width: min(340px, 90vw);
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .modal-content h2 {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      margin-bottom: 1.4rem;
+      font-size: 1.35rem;
+    }
+    .player-count {
+      display: flex;
+      gap: 0.8rem;
+      justify-content: center;
+      margin-bottom: 1.6rem;
+    }
+    .count-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px solid rgba(212,175,55,0.4);
+      background: #1a1a2e;
+      color: var(--cream);
+      font-size: 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .count-btn:hover, .count-btn.selected {
+      border-color: var(--gold);
+      background: rgba(212,175,55,0.15);
+      box-shadow: 0 0 14px rgba(212,175,55,0.3);
+    }
+    .room-code-display {
+      font-family: 'Cinzel', serif;
+      font-size: 2rem;
+      letter-spacing: 0.3em;
+      color: var(--gold);
+      margin: 1rem 0;
+      padding: 0.7rem;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+    }
+    .input-code {
+      width: 100%;
+      padding: 0.85rem;
+      font-size: 1.3rem;
+      text-align: center;
+      letter-spacing: 0.25em;
+      background: #0f0f1a;
+      border: 1px solid rgba(212,175,55,0.4);
+      border-radius: 8px;
+      color: var(--gold);
+      font-family: 'Cinzel', serif;
+      margin-bottom: 1.1rem;
+      outline: none;
+    }
+
+    /* ===== ゲーム画面 ===== */
+    #game-screen {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      padding: 0.6rem;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    #game-screen.active { display: flex; }
+
+    .game-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.8rem;
+      background: rgba(0,0,0,0.35);
+      border-radius: 10px;
+      border: 1px solid rgba(212,175,55,0.2);
+    }
+    .balance { font-size: 1.1rem; font-weight: 600; }
+    .balance span { color: var(--gold); font-family: 'Cinzel', serif; }
+    .round-info { font-size: 0.9rem; color: #bbb; }
+    .back-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #ccc;
+      padding: 0.35rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .back-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* ターン・タイマー */
+    .turn-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.5rem 0.9rem;
+      background: rgba(0,0,0,0.4);
+      border-radius: 10px;
+      border: 1px solid rgba(212,175,55,0.25);
+    }
+    .turn-label {
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+    .turn-label strong { color: var(--gold-light); }
+    .timer-wrap {
+      flex: 1;
+      height: 10px;
+      background: #222;
+      border-radius: 5px;
+      overflow: hidden;
+      position: relative;
+    }
+    .timer-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e63946, var(--gold));
+      border-radius: 5px;
+      transition: width 0.2s linear;
+      width: 100%;
+    }
+    .timer-text {
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      color: var(--gold);
+      min-width: 2.2rem;
+      text-align: right;
+    }
+
+    /* プレイヤー */
+    .players-bar {
+      width: 100%;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .player-card {
+      flex: 1;
+      min-width: 128px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 0.55rem 0.65rem 0.5rem;
+      text-align: center;
+      transition: all 0.3s;
+      position: relative;
+    }
+    .player-card.you { border-color: rgba(212,175,55,0.55); }
+    .player-card.ai { border-color: rgba(100,149,237,0.4); }
+    .player-card.human { border-color: rgba(74,222,128,0.45); }
+    .player-card.active-turn {
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(212,175,55,0.4);
+      background: rgba(212,175,55,0.1);
+    }
+    .player-card .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      margin: 0 auto 0.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: linear-gradient(145deg, #3a3a55, #22223a);
+      border: 1px solid rgba(212,175,55,0.35);
+      color: var(--gold-light);
+    }
+    .player-card.ai .avatar { background: linear-gradient(145deg, #2a3a5a, #1a253a); border-color: rgba(100,149,237,0.5); color: #aaccff; }
+    .player-card .name { font-size: 0.78rem; color: #ccc; margin-bottom: 0.1rem; font-weight: 500; }
+    .player-card .money { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--gold-light); }
+    .player-card .bet-amount { font-size: 0.72rem; color: #8f8; margin-top: 0.1rem; }
+    .player-card .status-tag {
+      font-size: 0.62rem;
+      margin-top: 0.2rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .status-tag.betting { background: rgba(212,175,55,0.2); color: var(--gold-light); }
+    .status-tag.done { background: rgba(74,222,128,0.15); color: #86efac; }
+    .status-tag.waiting { background: rgba(255,255,255,0.08); color: #999; }
+    .status-tag.thinking { background: rgba(100,149,237,0.2); color: #93c5fd; }
+
+    /* サイドパネル（履歴・ルール） */
+    .side-tools {
+      position: fixed;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      z-index: 50;
+    }
+    .side-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(212,175,55,0.4);
+      background: rgba(20,30,0.9);
+      color: var(--gold);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .side-btn:hover {
+      background: rgba(212,175,55,0.2);
+      transform: scale(1.08);
+    }
+    .side-panel {
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: min(300px, 88vw);
+      background: linear-gradient(180deg, #16162a, #0f0f1c);
+      border-left: 1px solid rgba(212,175,55,0.3);
+      z-index: 900;
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -8px 0 30px rgba(0,0,0,0.5);
+    }
+    .side-panel.open { transform: translateX(0); }
+    .side-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      font-size: 1.05rem;
+    }
+    .side-panel-close {
+      background: none;
+      border: none;
+      color: #aaa;
+      font-size: 1.3rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .side-panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.9rem 1rem;
+    }
+    .hist-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.85rem;
+    }
+    .hist-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .hist-num.red { background: #c41e3a; color: #fff; }
+    .hist-num.black { background: #222; color: #fff; border: 1px solid #444; }
+    .hist-num.green { background: #0a8a4a; color: #fff; }
+    .hist-result { flex: 1; color: #ccc; }
+    .hist-delta { font-family: 'Cinzel', serif; font-size: 0.9rem; }
+    .hist-delta.win { color: #4ade80; }
+    .hist-delta.lose { color: #f87171; }
+    .hist-empty { color: #666; text-align: center; padding: 2rem 0; font-size: 0.9rem; }
+
+    .stats-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .stat-box {
+      flex: 1;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 0.55rem;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .stat-box .label { font-size: 0.68rem; color: #888; margin-bottom: 0.15rem; }
+    .stat-box .val { font-family: 'Cinzel', serif; font-size: 1.05rem; color: var(--gold-light); }
+    .stat-box .val.plus { color: #4ade80; }
+    .stat-box .val.minus { color: #f87171; }
+
+    .rules-section { margin-bottom: 1.2rem; }
+    .rules-section h3 {
+      font-size: 0.9rem;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+      font-family: 'Cinzel', serif;
+    }
+    .rules-section p, .rules-section li {
+      font-size: 0.8rem;
+      color: #bbb;
+      line-height: 1.55;
+    }
+    .rules-section ul { padding-left: 1.1rem; }
+    .payout-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      margin-top: 0.3rem;
+    }
+    .payout-table th, .payout-table td {
+      padding: 0.35rem 0.4rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      text-align: left;
+    }
+    .payout-table th { color: var(--gold-light); font-weight: 500; }
+    .payout-table td { color: #ccc; }
+
+    /* ルーム情報バー */
+    .room-info-bar {
+      width: 100%;
+      display: none;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.4rem 0.85rem;
+      background: rgba(0,0,0,0.4);
+      border-radius: 8px;
+      border: 1px solid rgba(212,175,55,0.2);
+      font-size: 0.82rem;
+    }
+    .room-info-bar.show { display: flex; }
+    .room-info-bar .code {
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      letter-spacing: 0.15em;
+      font-size: 0.95rem;
+    }
+    .room-info-bar .slots {
+      color: #aaa;
+      margin-left: auto;
+    }
+    .room-info-bar .slots strong { color: #fff; }
+
+    /* メイン */
+    .main-area {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* ルーレット */
+    .wheel-container {
+      position: relative;
+      width: min(300px, 85vw);
+      height: min(300px, 85vw);
+      flex-shrink: 0;
+    }
+    #wheel-canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 20px solid #c9a227;
+      z-index: 10;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+    }
+    .result-display {
+      position: absolute;
+      bottom: -2.1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Cinzel', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: opacity 0.4s;
+      white-space: nowrap;
+      text-shadow: 0 0 12px rgba(0,0,0,0.8);
+    }
+    .result-display.show { opacity: 1; }
+
+    /* テーブル */
+    .table-wrapper {
+      flex: 1;
+      min-width: min(440px, 96vw);
+      max-width: 580px;
+    }
+    .felt {
+      background:
+        radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.05) 0%, transparent 50%),
+        linear-gradient(160deg, #0d6b45 0%, var(--felt) 40%, var(--felt-dark) 100%);
+      border-radius: 14px;
+      padding: 0.9rem;
+      box-shadow:
+        0 0 0 3px #1a3a2a,
+        0 0 0 6px rgba(212,175,55,0.3),
+        0 10px 36px rgba(0,0,0,0.5),
+        inset 0 0 50px rgba(0,0,0,0.22);
+      position: relative;
+    }
+    .felt::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      opacity: 0.55;
+      border-radius: 14px;
+    }
+
+    .bet-table {
+      display: grid;
+      grid-template-columns: 34px repeat(12, 1fr) 34px;
+      grid-template-rows: repeat(3, 40px) 36px 36px;
+      gap: 3px;
+      position: relative;
+      z-index: 1;
+    }
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-radius: 4px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s, filter 0.15s;
+      border: 1px solid rgba(255,255,255,0.1);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+    .cell:active { transform: scale(0.94); }
+    .cell.red { background: linear-gradient(145deg, #d42a45, #a01a30); color: #fff; }
+    .cell.black { background: linear-gradient(145deg, #2a2a2a, #141414); color: #fff; }
+    .cell.green { background: linear-gradient(145deg, #0c9a52, #077a3e); color: #fff; }
+    .cell.outside {
+      background: linear-gradient(145deg, #0e5035, #0a3c28);
+      color: #e8e8e8;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+    }
+    .cell.zero {
+      writing-mode: vertical-rl;
+      font-size: 1.2rem;
+      letter-spacing: 0.12em;
+    }
+    .cell.disabled-bet {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* チップスタック（縦積み） */
+    .chip-stack {
+      position: absolute;
+      bottom: 3px;
+      right: 3px;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .chip-stack .mini-chip {
+      width: 20px;
+      height: 7px;
+      border-radius: 50%;
+      margin-top: -3.5px;
+      border: 1px solid rgba(0,0,0,0.35);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.35);
+      position: relative;
+    }
+    .chip-stack .mini-chip::after {
+      content: '';
+      position: absolute;
+      inset: 1px 3px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255,255,255,0.25);
+    }
+    .chip-stack .stack-value {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(0,0,0,0.65);
+      padding: 1px 4px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    /* チップ選択 */
+    .chip-bar {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: center;
+      align-items: center;
+      margin-top: 0.85rem;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 2;
+    }
+    .chip {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border: 3px dashed rgba(255,255,255,0.55);
+      box-shadow:
+        0 5px 10px rgba(0,0,0,0.4),
+        inset 0 2px 5px rgba(255,255,255,0.3),
+        inset 0 -3px 5px rgba(0,0,0,0.25);
+    }
+    .chip::before {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.22);
+    }
+    .chip.selected {
+      transform: scale(1.14) translateY(-5px);
+      box-shadow:
+        0 10px 18px rgba(0,0,0,0.5),
+        0 0 0 3px var(--gold),
+        inset 0 2px 5px rgba(255,255,255,0.3);
+    }
+    .chip.disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    .chip[data-value="1"] {
+      background: radial-gradient(circle at 30% 28%, #fff, #e8e8e8 55%, #bbb);
+      color: #333;
+    }
+    .chip[data-value="5"] {
+      background: radial-gradient(circle at 30% 28%, #ff7b7b, #e63946 55%, #9b1830);
+      color: #fff;
+    }
+    .chip[data-value="20"] {
+      background: radial-gradient(circle at 30% 28%, #5a9bc4, #1d3557 55%, #0d1b2a);
+      color: #fff;
+    }
+    .chip[data-value="50"] {
+      background: radial-gradient(circle at 30% 28%, #5ed9cf, #2a9d8f 55%, #1a6b61);
+      color: #fff;
+    }
+    .chip .count {
+      position: absolute;
+      bottom: -5px;
+      right: -5px;
+      background: #111;
+      color: var(--gold);
+      font-size: 0.65rem;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--gold);
+    }
+
+    /* コントロール */
+    .controls {
+      display: flex;
+      gap: 0.7rem;
+      margin-top: 0.7rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .ctrl-btn {
+      padding: 0.65rem 1.3rem;
+      font-size: 0.92rem;
+      font-weight: 500;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Noto Sans JP', sans-serif;
+    }
+    .ctrl-btn.spin {
+      background: linear-gradient(180deg, var(--gold-light), var(--gold));
+      color: #1a1a1a;
+      font-weight: 700;
+      min-width: 130px;
+      box-shadow: 0 4px 14px rgba(212,175,55,0.35);
+    }
+    .ctrl-btn.spin:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(212,175,55,0.5);
+    }
+    .ctrl-btn.spin:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .ctrl-btn.clear {
+      background: rgba(255,255,255,0.08);
+      color: #ccc;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .ctrl-btn.clear:hover {
+      background: rgba(255,80,80,0.2);
+      border-color: #e66;
+      color: #faa;
+    }
+    .ctrl-btn.rebet {
+      background: rgba(100,149,237,0.15);
+      color: #aaccff;
+      border: 1px solid rgba(100,149,237,0.3);
+    }
+    .ctrl-btn.done {
+      background: linear-gradient(180deg, #4ade80, #22c55e);
+      color: #052e16;
+      font-weight: 700;
+    }
+
+    .message {
+      min-height: 1.5rem;
+      text-align: center;
+      font-size: 0.95rem;
+      color: var(--gold-light);
+      transition: opacity 0.3s;
+    }
+
+    /* 手のアニメーション */
+    .hand-overlay {
+      position: fixed;
+      pointer-events: none;
+      z-index: 800;
+      width: 48px;
+      height: 48px;
+      opacity: 0;
+      transition: opacity 0.12s;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+    }
+    .hand-overlay.show { opacity: 1; }
+    .hand-overlay svg { width: 100%; height: 100%; }
+
+    /* 飛ぶチップ */
+    .flying-chip {
+      position: fixed;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      z-index: 700;
+      pointer-events: none;
+      border: 2px dashed rgba(255,255,255,0.5);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.35s;
+    }
+
+    @media (max-width: 700px) {
+      .bet-table {
+        grid-template-columns: 28px repeat(12, 1fr) 28px;
+        grid-template-rows: repeat(3, 32px) 30px 30px;
+      }
+      .cell { font-size: 0.72rem; }
+      .cell.outside { font-size: 0.62rem; }
+      .chip { width: 46px; height: 46px; font-size: 0.75rem; }
+      .wheel-container { width: min(260px, 88vw); height: min(260px, 88vw); }
+    }
+  </style>
+</head>
+<body>
+  <div id="title-screen">
+    <div class="logo">ELEGANT ROULETTE</div>
+    <div class="subtitle">CASINO</div>
+    <button class="menu-btn" id="btn-ai">AI戦で遊ぶ</button>
+    <button class="menu-btn" id="btn-friend-create">友人戦（ルーム作成）</button>
+    <button class="menu-btn" id="btn-friend-join">友人戦（ルーム参加）</button>
+  </div>
+
+  <div class="modal" id="modal-players">
+    <div class="modal-content">
+      <h2>人数を選択</h2>
+      <div class="player-count">
+        <button class="count-btn" data-count="2">2</button>
+        <button class="count-btn" data-count="3">3</button>
+        <button class="count-btn selected" data-count="4">4</button>
+      </div>
+      <button class="menu-btn" id="confirm-players" style="margin:0;width:100%;">決定</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-room-created">
+    <div class="modal-content">
+      <h2>ルーム作成完了</h2>
+      <p style="color:#aaa;margin-bottom:0.5rem;">このコードを友人に共有してください</p>
+      <div class="room-code-display" id="room-code-text">XXXXX</div>
+      <div id="lobby-slots" style="display:flex;flex-direction:column;gap:0.4rem;margin:0.8rem 0 1.2rem;text-align:left;"></div>
+      <p style="color:#888;font-size:0.82rem;margin-bottom:1rem;">人数が揃うまで待機中…（不足分はAIが参加できます）</p>
+      <button class="menu-btn" id="start-with-ai" style="margin:0;width:100%;">AIを埋めて開始</button>
+      <button class="menu-btn" id="cancel-room" style="margin-top:0.6rem;width:100%;background:#2a1a1a;border-color:#664;">キャンセル</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal-join">
+    <div class="modal-content">
+      <h2>ルームに参加</h2>
+      <input type="text" class="input-code" id="join-code" maxlength="5" placeholder="ABC12" autocomplete="off" />
+      <button class="menu-btn" id="join-confirm" style="margin:0;width:100%;">参加する</button>
+      <button class="menu-btn" id="join-cancel" style="margin-top:0.6rem;width:100%;background:#2a1a1a;border-color:#664;">戻る</button>
+    </div>
+  </div>
+
+  <div id="game-screen">
+    <div class="game-header">
+      <button class="back-btn" id="btn-back">← メニュー</button>
+      <div class="round-info">ラウンド <span id="round-num">1</span></div>
+      <div class="balance">残高 <span id="balance">$100</span></div>
+    </div>
+
+    <div class="room-info-bar" id="room-info-bar">
+      <span>ルーム</span>
+      <span class="code" id="room-code-live">-----</span>
+      <span class="slots">参加者 <strong id="room-slots">0/0</strong></span>
+    </div>
+
+    <div class="turn-bar" id="turn-bar">
+      <div class="turn-label">ターン: <strong id="turn-name">あなた</strong></div>
+      <div class="timer-wrap"><div class="timer-fill" id="timer-fill"></div></div>
+      <div class="timer-text" id="timer-text">20</div>
+    </div>
+
+    <div class="players-bar" id="players-bar"></div>
+
+    <!-- サイドツール -->
+    <div class="side-tools" id="side-tools">
+      <button class="side-btn" id="btn-history" title="履歴">📜</button>
+      <button class="side-btn" id="btn-rules" title="ルール">❓</button>
+    </div>
+
+    <!-- 履歴パネル -->
+    <div class="side-panel" id="panel-history">
+      <div class="side-panel-header">
+        <span>履歴・累計</span>
+        <button class="side-panel-close" data-close="panel-history">×</button>
+      </div>
+      <div class="side-panel-body">
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="label">累計損益</div>
+            <div class="val" id="stat-profit">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">的中率</div>
+            <div class="val" id="stat-hitrate">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">ラウンド</div>
+            <div class="val" id="stat-rounds">0</div>
+          </div>
+        </div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+
+    <!-- ルールパネル -->
+    <div class="side-panel" id="panel-rules">
+      <div class="side-panel-header">
+        <span>ルール</span>
+        <button class="side-panel-close" data-close="panel-rules">×</button>
+      </div>
+      <div class="side-panel-body">
+        <div class="rules-section">
+          <h3>基本</h3>
+          <p>ヨーロピアンルーレット（0〜36）。ボールが止まった数字・色に応じて配当を受け取ります。</p>
+        </div>
+        <div class="rules-section">
+          <h3>進行</h3>
+          <ul>
+            <li>ターン制：1人20秒以内にベット</li>
+            <li>「ベット完了」で早めにターン終了可</li>
+            <li>全員のベット後にSPIN</li>
+            <li>AIは自動でベットします</li>
+          </ul>
+        </div>
+        <div class="rules-section">
+          <h3>配当表</h3>
+          <table class="payout-table">
+            <tr><th>ベット種類</th><th>配当</th></tr>
+            <tr><td>ストレート（1数字）</td><td>35:1（×36）</td></tr>
+            <tr><td>ダース / 列（2:1）</td><td>2:1（×3）</td></tr>
+            <tr><td>赤・黒 / 奇・偶 / 高低</td><td>1:1（×2）</td></tr>
+          </table>
+        </div>
+        <div class="rules-section">
+          <h3>チップ</h3>
+          <p>開始時 $100（$1×10 / $5×4 / $20×1 / $50×1）。勝利金はチップに戻ります。</p>
+        </div>
+        <div class="rules-section">
+          <h3>友人戦</h3>
+          <p>5桁のルームコードで参加。人数が足りない場合はAIが埋めます。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-area">
+      <div class="wheel-container">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheel-canvas" width="640" height="640"></canvas>
+        <div class="result-display" id="result-display"></div>
+      </div>
+
+      <div class="table-wrapper">
+        <div class="felt">
+          <div class="bet-table" id="bet-table"></div>
+          <div class="chip-bar" id="chip-bar"></div>
+        </div>
+        <div class="controls">
+          <button class="ctrl-btn clear" id="btn-clear">クリア</button>
+          <button class="ctrl-btn rebet" id="btn-rebet">前回のベット</button>
+          <button class="ctrl-btn done" id="btn-done">ベット完了</button>
+          <button class="ctrl-btn spin" id="btn-spin" style="display:none;">SPIN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="message" id="message">チップを選んでテーブルに置いてください</div>
+  </div>
+
+  <div class="hand-overlay" id="hand">
+    <svg viewBox="0 0 64 64" fill="none">
+      <path d="M20 38c0-4 2-8 6-10l2-14c0-2 2-3 4-2s3 2 2 4l-1 8 1-12c0-2 2-3 4-2s3 2 2 4l-1 10 2-8c1-2 3-2 4-1s2 3 1 4l-3 12c4 1 7 5 7 10v6c0 6-5 11-11 11H28c-6 0-11-5-11-11v-6z" fill="#f5d0b0" stroke="#c4a07a" stroke-width="1.5"/>
+      <ellipse cx="32" cy="48" rx="10" ry="6" fill="#e8c4a0"/>
+    </svg>
+  </div>
+
+  <script>
+    // ===================== 定数 =====================
+    // 時計回り・標準ヨーロピアン配列（0の隣が32と26）
+    const EUROPEAN = [
+      0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26
+    ];
+    const REDS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+    const CHIP_VALUES = [1, 5, 20, 50];
+    const START_CHIPS = { 1: 10, 5: 4, 20: 1, 50: 1 };
+    const TURN_SECONDS = 20;
+
+    // ===================== 状態 =====================
+    let state = {
+      mode: null,
+      players: [],
+      selectedChip: 5,
+      myChips: { ...START_CHIPS },
+      currentBets: {},
+      lastBets: {},
+      spinning: false,
+      round: 1,
+      targetPlayers: 4,
+      roomCode: null,
+      phase: 'betting',      // betting | spinning | result
+      currentTurnIndex: 0,
+      turnTimer: null,
+      turnRemaining: TURN_SECONDS,
+      history: [],           // { num, color, delta, round }
+      totalProfit: 0,
+      hits: 0,
+      spunRounds: 0
+    };
+
+    const $ = id => document.getElementById(id);
+    const canvas = $('wheel-canvas');
+    const ctx = canvas.getContext('2d');
+    const hand = $('hand');
+
+    // ===================== ユーティリティ =====================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+    function formatMoney(n) { return '$' + n; }
+    function showMessage(msg, duration = 3500) {
+      const el = $('message');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(el._timer);
+      if (duration) el._timer = setTimeout(() => { el.style.opacity = '0.7'; }, duration);
+    }
+    function playClick() {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        o.connect(g); g.connect(ac.destination);
+        o.frequency.value = 720;
+        o.type = 'sine';
+        g.gain.setValueAtTime(0.07, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.07);
+        o.start(); o.stop(ac.currentTime + 0.07);
+      } catch(e) {}
+    }
+
+    // ===================== ホイール描画（参考画像寄せ） =====================
+    let wheelAngle = 0;
+    let ball = { angle: 0, radius: 0, visible: false, phase: 'idle' };
+
+    function drawWheel() {
+      const w = canvas.width;
+      const cx = w / 2;
+      const cy = w / 2;
+      const pocketCount = EUROPEAN.length;
+      const arc = (Math.PI * 2) / pocketCount;
+
+      // 半径設定（参考画像に合わせて外側リムを厚く）
+      const outerRim = w * 0.48;
+      const woodOuter = w * 0.455;
+      const woodInner = w * 0.40;
+      const numberOuter = w * 0.395;
+      const numberInner = w * 0.33;
+      const greenRingOuter = w * 0.325;
+      const greenRingInner = w * 0.27;
+      const hubOuter = w * 0.22;
+
+      ctx.clearRect(0, 0, w, w);
+
+      // 最外枠（濃い茶）
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerRim, 0, Math.PI * 2);
+      const rimGrad = ctx.createRadialGradient(cx, cy, woodInner, cx, cy, outerRim);
+      rimGrad.addColorStop(0, '#4a2c14');
+      rimGrad.addColorStop(0.5, '#3d2310');
+      rimGrad.addColorStop(1, '#2a180c');
+      ctx.fillStyle = rimGrad;
+      ctx.fill();
+
+      // 金の細いリング
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerRim - 2, 0, Math.PI * 2);
+      ctx.strokeStyle = '#c9a227';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, woodOuter + 2, 0, Math.PI * 2);
+      ctx.strokeStyle = '#a88b2a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 木目部分の放射状装飾
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI / 6);
+        ctx.beginPath();
+        ctx.moveTo(woodInner + 4, 0);
+        ctx.lineTo(woodOuter - 4, 0);
+        ctx.strokeStyle = 'rgba(201,162,39,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // 菱形
+        ctx.beginPath();
+        ctx.moveTo(woodOuter - 8, 0);
+        ctx.lineTo(woodOuter - 14, -4);
+        ctx.lineTo(woodOuter - 20, 0);
+        ctx.lineTo(woodOuter - 14, 4);
+        ctx.closePath();
+        ctx.fillStyle = '#c9a227';
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // ポケット（数字部分）
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(wheelAngle);
+
+      for (let i = 0; i < pocketCount; i++) {
+        const start = i * arc - Math.PI / 2;
+        const num = EUROPEAN[i];
+        let color;
+        if (num === 0) color = '#0a8f4a';
+        else if (REDS.has(num)) color = '#c41e3a';
+        else color = '#111';
+
+        // ポケット本体
+        ctx.beginPath();
+        ctx.arc(0, 0, numberOuter, start, start + arc);
+        ctx.arc(0, 0, numberInner, start + arc, start, true);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        // 仕切り線（枠で区切る）
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(start) * numberInner, Math.sin(start) * numberInner);
+        ctx.lineTo(Math.cos(start) * numberOuter, Math.sin(start) * numberOuter);
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // 数字
+        ctx.save();
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${w * 0.028}px Cinzel, serif`;
+        ctx.fillText(String(num), (numberOuter + numberInner) / 2, 0);
+        ctx.restore();
+      }
+
+      // 内側の緑のリング（参考画像のフリーツ）
+      ctx.beginPath();
+      ctx.arc(0, 0, greenRingOuter, 0, Math.PI * 2);
+      ctx.arc(0, 0, greenRingInner, 0, Math.PI * 2, true);
+      ctx.fillStyle = '#0a7a40';
+      ctx.fill();
+      // 緑リングの放射状ライン
+      for (let i = 0; i < pocketCount; i++) {
+        const a = i * arc - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * greenRingInner, Math.sin(a) * greenRingInner);
+        ctx.lineTo(Math.cos(a) * greenRingOuter, Math.sin(a) * greenRingOuter);
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // ハブ（金色）
+      const hubGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, hubOuter);
+      hubGrad.addColorStop(0, '#f0e0a0');
+      hubGrad.addColorStop(0.45, '#d4af37');
+      hubGrad.addColorStop(1, '#8a7019');
+      ctx.beginPath();
+      ctx.arc(0, 0, hubOuter, 0, Math.PI * 2);
+      ctx.fillStyle = hubGrad;
+      ctx.fill();
+
+      // 十字の装飾
+      ctx.strokeStyle = '#b8941f';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate(i * Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -hubOuter * 0.72);
+        ctx.stroke();
+        // 先端の玉
+        ctx.beginPath();
+        ctx.arc(0, -hubOuter * 0.78, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#e8d48b';
+        ctx.fill();
+        ctx.restore();
+      }
+      // 中心円
+      ctx.beginPath();
+      ctx.arc(0, 0, hubOuter * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, hubOuter * 0.12, 0, Math.PI * 2);
+      ctx.fillStyle = '#d4af37';
+      ctx.fill();
+
+      ctx.restore();
+
+      // ボール
+      if (ball.visible) {
+        const br = ball.radius;
+        const ba = ball.angle;
+        const bx = cx + Math.cos(ba - Math.PI / 2) * br;
+        const by = cy + Math.sin(ba - Math.PI / 2) * br;
+        // 影
+        ctx.beginPath();
+        ctx.arc(bx + 1, by + 2, 6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fill();
+        // ボール本体
+        const bg = ctx.createRadialGradient(bx - 2, by - 2, 0, bx, by, 7);
+        bg.addColorStop(0, '#ffffff');
+        bg.addColorStop(0.6, '#e8e8e8');
+        bg.addColorStop(1, '#aaa');
+        ctx.beginPath();
+        ctx.arc(bx, by, 7, 0, Math.PI * 2);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = '#888';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+
+    // ===================== スピン（ボール投入感） =====================
+    function spinWheel(resultNumber) {
+      return new Promise(resolve => {
+        state.spinning = true;
+        state.phase = 'spinning';
+        $('btn-spin').disabled = true;
+        $('result-display').classList.remove('show');
+
+        const pocketCount = EUROPEAN.length;
+        const arc = (Math.PI * 2) / pocketCount;
+        const pocketIndex = EUROPEAN.indexOf(resultNumber);
+
+        // ホイールは反時計回りに数回転
+        const wheelSpins = 4 + Math.random() * 2;
+        const targetWheel = wheelAngle - (Math.PI * 2 * wheelSpins) - (pocketIndex * arc + arc / 2);
+        const startWheel = wheelAngle;
+
+        // ボールは時計回りに外側から投入 → 減速してポケットへ
+        const numberOuter = canvas.width * 0.395;
+        const numberInner = canvas.width * 0.33;
+        const landRadius = (numberOuter + numberInner) / 2;
+
+        ball.visible = true;
+        ball.radius = canvas.width * 0.44; // 外側リム付近から
+        ball.angle = Math.random() * Math.PI * 2;
+        const startBallAngle = ball.angle;
+        const ballSpins = 6 + Math.random() * 2;
+        // 最終的にボールがポケットの中央に来るように
+        const finalBallAngle = targetWheel + (pocketIndex * arc + arc / 2) + Math.PI * 2 * ballSpins;
+
+        const duration = 6200;
+        const startTime = performance.now();
+
+        function easeOutQuart(t) { return 1 - Math.pow(1 - t, 4); }
+        function easeOutExpo(t) { return t === 1 ? 1 : 1 - Math.pow(2, -10 * t); }
+
+        function animate(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const e = easeOutQuart(t);
+
+          wheelAngle = startWheel + (targetWheel - startWheel) * e;
+
+          // ボール角度
+          ball.angle = startBallAngle + (finalBallAngle - startBallAngle) * easeOutExpo(t);
+
+          // ボール半径：最初外側 → 途中で内側ポケットへ落ちる
+          if (t < 0.55) {
+            ball.radius = canvas.width * 0.44;
+          } else if (t < 0.78) {
+            const fall = (t - 0.55) / 0.23;
+            ball.radius = canvas.width * 0.44 - (canvas.width * 0.44 - landRadius) * easeOutQuart(fall);
+          } else {
+            ball.radius = landRadius;
+          }
+
+          drawWheel();
+
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            wheelAngle = targetWheel % (Math.PI * 2);
+            ball.angle = wheelAngle + (pocketIndex * arc + arc / 2);
+            ball.radius = landRadius;
+            drawWheel();
+
+            const color = resultNumber === 0 ? 'GREEN' : (REDS.has(resultNumber) ? 'RED' : 'BLACK');
+            const el = $('result-display');
+            el.textContent = `${resultNumber}  ${color}`;
+            el.style.color = resultNumber === 0 ? '#4ade80' : (REDS.has(resultNumber) ? '#f87171' : '#e5e5e5');
+            el.classList.add('show');
+
+            state.spinning = false;
+            resolve(resultNumber);
+          }
+        }
+        requestAnimationFrame(animate);
+      });
+    }
+
+    // ===================== ベットテーブル =====================
+    function buildBetTable() {
+      const table = $('bet-table');
+      table.innerHTML = '';
+
+      const zero = document.createElement('div');
+      zero.className = 'cell green zero';
+      zero.dataset.spot = '0';
+      zero.textContent = '0';
+      zero.style.gridColumn = '1';
+      zero.style.gridRow = '1 / 4';
+      zero.addEventListener('click', e => placeBet('0', e));
+      table.appendChild(zero);
+
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 12; col++) {
+          const n = col * 3 + (3 - row);
+          const cell = document.createElement('div');
+          cell.className = 'cell ' + (REDS.has(n) ? 'red' : 'black');
+          cell.dataset.spot = String(n);
+          cell.textContent = n;
+          cell.style.gridColumn = String(col + 2);
+          cell.style.gridRow = String(row + 1);
+          cell.addEventListener('click', e => placeBet(String(n), e));
+          table.appendChild(cell);
+        }
+      }
+
+      for (let i = 0; i < 3; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell outside';
+        cell.dataset.spot = `col${i}`;
+        cell.textContent = '2:1';
+        cell.style.gridColumn = '14';
+        cell.style.gridRow = String(i + 1);
+        cell.addEventListener('click', e => placeBet(`col${i}`, e));
+        table.appendChild(cell);
+      }
+
+      ['1st 12', '2nd 12', '3rd 12'].forEach((label, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell outside';
+        cell.dataset.spot = `dozen${i}`;
+        cell.textContent = label;
+        cell.style.gridColumn = `${i * 4 + 2} / ${i * 4 + 6}`;
+        cell.style.gridRow = '4';
+        cell.addEventListener('click', e => placeBet(`dozen${i}`, e));
+        table.appendChild(cell);
+      });
+
+      const outsides = [
+        { spot: 'low', label: '1-18' },
+        { spot: 'even', label: 'EVEN' },
+        { spot: 'red', label: 'RED' },
+        { spot: 'black', label: 'BLACK' },
+        { spot: 'odd', label: 'ODD' },
+        { spot: 'high', label: '19-36' }
+      ];
+      outsides.forEach((o, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell outside';
+        if (o.spot === 'red') cell.style.background = 'linear-gradient(145deg, #c41e3a, #9b1830)';
+        if (o.spot === 'black') cell.style.background = 'linear-gradient(145deg, #222, #111)';
+        cell.dataset.spot = o.spot;
+        cell.textContent = o.label;
+        cell.style.gridColumn = `${i * 2 + 2} / ${i * 2 + 4}`;
+        cell.style.gridRow = '5';
+        cell.addEventListener('click', e => placeBet(o.spot, e));
+        table.appendChild(cell);
+      });
+    }
+
+    // ===================== チップUI =====================
+    function renderChips() {
+      const bar = $('chip-bar');
+      bar.innerHTML = '';
+      const canBet = state.phase === 'betting' && isMyTurn();
+      CHIP_VALUES.forEach(v => {
+        const count = state.myChips[v] || 0;
+        const chip = document.createElement('div');
+        chip.className = 'chip' + (state.selectedChip === v ? ' selected' : '') + (count <= 0 || !canBet ? ' disabled' : '');
+        chip.dataset.value = v;
+        chip.innerHTML = `$${v}<span class="count">${count}</span>`;
+        chip.addEventListener('click', () => {
+          if (count > 0 && canBet) {
+            state.selectedChip = v;
+            renderChips();
+          }
+        });
+        bar.appendChild(chip);
+      });
+    }
+
+    // ===================== ベット処理 + 演出 =====================
+    function isMyTurn() {
+      const p = state.players[state.currentTurnIndex];
+      return p && p.isYou;
+    }
+
+    function placeBet(spot, event) {
+      if (state.phase !== 'betting' || !isMyTurn() || state.spinning) return;
+      const value = state.selectedChip;
+      if ((state.myChips[value] || 0) <= 0) {
+        showMessage('そのチップが足りません');
+        return;
+      }
+
+      // 手 + 飛ぶチップ演出
+      if (event) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const targetX = rect.left + rect.width / 2;
+        const targetY = rect.top + rect.height / 2;
+
+        // 手
+        hand.style.left = (targetX - 24) + 'px';
+        hand.style.top = (targetY - 40) + 'px';
+        hand.classList.add('show');
+        setTimeout(() => hand.classList.remove('show'), 320);
+
+        // 飛ぶチップ
+        const chipEl = document.querySelector(`.chip[data-value="${value}"]`);
+        if (chipEl) {
+          const cRect = chipEl.getBoundingClientRect();
+          const fly = document.createElement('div');
+          fly.className = 'flying-chip';
+          fly.style.left = (cRect.left + cRect.width / 2 - 14) + 'px';
+          fly.style.top = (cRect.top + cRect.height / 2 - 14) + 'px';
+          const colors = { 1: '#e8e8e8', 5: '#e63946', 20: '#1d3557', 50: '#2a9d8f' };
+          fly.style.background = colors[value] || '#ccc';
+          document.body.appendChild(fly);
+          requestAnimationFrame(() => {
+            fly.style.transform = `translate(${targetX - cRect.left - cRect.width/2}px, ${targetY - cRect.top - cRect.height/2}px) scale(0.7)`;
+            fly.style.opacity = '0.3';
+          });
+          setTimeout(() => fly.remove(), 380);
+        }
+      }
+
+      state.myChips[value]--;
+      state.currentBets[spot] = (state.currentBets[spot] || 0) + value;
+      const me = state.players.find(p => p.isYou);
+      if (me) {
+        me.money -= value;
+        me.bets = { ...state.currentBets };
+      }
+
+      updateBalance();
+      renderChips();
+      updateBetVisuals();
+      renderPlayers();
+      playClick();
+      showMessage(`$${value} を置きました`);
+    }
+
+    function updateBetVisuals() {
+      document.querySelectorAll('.cell').forEach(cell => {
+        const spot = cell.dataset.spot;
+        // 全プレイヤーのベットを合算表示（簡易）
+        let amount = state.currentBets[spot] || 0;
+        state.players.filter(p => !p.isYou).forEach(p => {
+          amount += (p.bets && p.bets[spot]) || 0;
+        });
+
+        const old = cell.querySelector('.chip-stack');
+        if (old) old.remove();
+
+        if (amount > 0) {
+          const stack = document.createElement('div');
+          stack.className = 'chip-stack';
+          const layers = Math.min(8, Math.max(1, Math.ceil(amount / 4)));
+          let color = '#f0f0f0';
+          if (amount >= 50) color = '#2a9d8f';
+          else if (amount >= 20) color = '#1d3557';
+          else if (amount >= 5) color = '#e63946';
+
+          for (let i = 0; i < layers; i++) {
+            const mini = document.createElement('div');
+            mini.className = 'mini-chip';
+            mini.style.background = `radial-gradient(circle at 30% 30%, ${color}ee, ${color})`;
+            stack.appendChild(mini);
+          }
+          if (amount >= 5) {
+            const val = document.createElement('div');
+            val.className = 'stack-value';
+            val.textContent = '$' + amount;
+            stack.appendChild(val);
+          }
+          cell.appendChild(stack);
+        }
+      });
+    }
+
+    function clearBets() {
+      if (state.phase !== 'betting' || !isMyTurn()) return;
+      for (const [spot, amount] of Object.entries(state.currentBets)) {
+        let remain = amount;
+        [50, 20, 5, 1].forEach(v => {
+          while (remain >= v) {
+            state.myChips[v] = (state.myChips[v] || 0) + 1;
+            remain -= v;
+          }
+        });
+        const me = state.players.find(p => p.isYou);
+        if (me) me.money += amount;
+      }
+      state.currentBets = {};
+      const me = state.players.find(p => p.isYou);
+      if (me) me.bets = {};
+      updateBalance();
+      renderChips();
+      updateBetVisuals();
+      renderPlayers();
+      showMessage('ベットをクリアしました');
+    }
+
+    function rebet() {
+      if (state.phase !== 'betting' || !isMyTurn() || Object.keys(state.lastBets).length === 0) return;
+      clearBets();
+      for (const [spot, amount] of Object.entries(state.lastBets)) {
+        let remain = amount;
+        const needed = { 1:0, 5:0, 20:0, 50:0 };
+        [50,20,5,1].forEach(v => {
+          while (remain >= v) { needed[v]++; remain -= v; }
+        });
+        for (const v of CHIP_VALUES) {
+          if ((state.myChips[v] || 0) < needed[v]) {
+            showMessage('チップが足りません');
+            return;
+          }
+        }
+        for (const v of CHIP_VALUES) state.myChips[v] -= needed[v];
+        state.currentBets[spot] = amount;
+        const me = state.players.find(p => p.isYou);
+        if (me) { me.money -= amount; me.bets = { ...state.currentBets }; }
+      }
+      updateBalance();
+      renderChips();
+      updateBetVisuals();
+      renderPlayers();
+      showMessage('前回のベットを再現しました');
+    }
+
+    // ===================== 配当 =====================
+    function calcPayout(spot, amount, result) {
+      if (spot === String(result)) return amount * 36;
+      if (spot.startsWith('dozen')) {
+        const d = parseInt(spot[5]);
+        const low = d * 12 + 1;
+        if (result >= low && result <= low + 11) return amount * 3;
+      }
+      if (spot.startsWith('col')) {
+        const c = parseInt(spot[3]);
+        if (result > 0 && (result - 1) % 3 === (2 - c)) return amount * 3;
+      }
+      if (spot === 'red' && REDS.has(result)) return amount * 2;
+      if (spot === 'black' && result !== 0 && !REDS.has(result)) return amount * 2;
+      if (spot === 'even' && result !== 0 && result % 2 === 0) return amount * 2;
+      if (spot === 'odd' && result % 2 === 1) return amount * 2;
+      if (spot === 'low' && result >= 1 && result <= 18) return amount * 2;
+      if (spot === 'high' && result >= 19 && result <= 36) return amount * 2;
+      return 0;
+    }
+
+    // ===================== AI =====================
+    function aiPlaceBets(player) {
+      const spots = ['red','black','even','odd','low','high','dozen0','dozen1','dozen2','1','5','7','11','17','19','23','28','32','0'];
+      const budget = Math.min(player.money, 12 + Math.floor(Math.random() * 28));
+      let spent = 0;
+      player.bets = {};
+      while (spent < budget && player.money >= 1) {
+        const spot = spots[Math.floor(Math.random() * spots.length)];
+        const amt = Math.random() < 0.7 ? 1 : 5;
+        if (player.money >= amt) {
+          player.bets[spot] = (player.bets[spot] || 0) + amt;
+          player.money -= amt;
+          spent += amt;
+        } else break;
+      }
+    }
+
+    // ===================== ターン管理 =====================
+    function startTurnTimer() {
+      clearInterval(state.turnTimer);
+      state.turnRemaining = TURN_SECONDS;
+      updateTimerUI();
+      state.turnTimer = setInterval(() => {
+        state.turnRemaining--;
+        updateTimerUI();
+        if (state.turnRemaining <= 0) {
+          clearInterval(state.turnTimer);
+          endCurrentTurn();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const pct = (state.turnRemaining / TURN_SECONDS) * 100;
+      $('timer-fill').style.width = pct + '%';
+      $('timer-text').textContent = state.turnRemaining;
+      if (state.turnRemaining <= 5) {
+        $('timer-fill').style.background = 'linear-gradient(90deg, #e63946, #ff6b6b)';
+      } else {
+        $('timer-fill').style.background = 'linear-gradient(90deg, #e63946, var(--gold))';
+      }
+    }
+
+    function beginBettingRound() {
+      state.phase = 'betting';
+      state.currentTurnIndex = 0;
+      state.players.forEach(p => { if (!p.isYou) p.bets = {}; });
+      state.currentBets = {};
+      updateBetVisuals();
+      $('btn-spin').style.display = 'none';
+      $('btn-done').style.display = '';
+      $('btn-clear').style.display = '';
+      $('btn-rebet').style.display = '';
+      nextTurn();
+    }
+
+    function nextTurn() {
+      // 全員終了？
+      if (state.currentTurnIndex >= state.players.length) {
+        // スピンフェーズへ
+        state.phase = 'ready-spin';
+        clearInterval(state.turnTimer);
+        $('turn-name').textContent = 'スピン準備';
+        $('timer-fill').style.width = '100%';
+        $('timer-text').textContent = '-';
+        $('btn-done').style.display = 'none';
+        $('btn-spin').style.display = '';
+        $('btn-spin').disabled = false;
+        setBetCellsEnabled(false);
+        renderChips();
+        renderPlayers();
+        showMessage('全員のベットが終わりました。SPINを押してください');
+        return;
+      }
+
+      const p = state.players[state.currentTurnIndex];
+      $('turn-name').textContent = p.isYou ? 'あなた' : p.name;
+      renderPlayers();
+      setBetCellsEnabled(p.isYou);
+      renderChips();
+
+      if (p.isAI) {
+        showMessage(`${p.name} がベット中…`);
+        // AIは短時間でベット
+        setTimeout(() => {
+          aiPlaceBets(p);
+          updateBetVisuals();
+          renderPlayers();
+          state.currentTurnIndex++;
+          nextTurn();
+        }, 900 + Math.random() * 800);
+      } else {
+        showMessage('チップを置いて「ベット完了」を押してください（20秒）');
+        startTurnTimer();
+      }
+    }
+
+    function endCurrentTurn() {
+      clearInterval(state.turnTimer);
+      state.currentTurnIndex++;
+      nextTurn();
+    }
+
+    function setBetCellsEnabled(enabled) {
+      document.querySelectorAll('.cell').forEach(c => {
+        c.classList.toggle('disabled-bet', !enabled);
+      });
+    }
+
+    // ===================== スピン実行 =====================
+    async function doSpin() {
+      if (state.spinning || state.phase === 'spinning') return;
+
+      const result = EUROPEAN[Math.floor(Math.random() * EUROPEAN.length)];
+      showMessage('ボールを投入…');
+      $('btn-spin').disabled = true;
+
+      await spinWheel(result);
+
+      // 配当計算
+      let myWin = 0;
+      for (const [spot, amount] of Object.entries(state.currentBets)) {
+        myWin += calcPayout(spot, amount, result);
+      }
+      const me = state.players.find(p => p.isYou);
+      if (me) {
+        me.money += myWin;
+        let remain = myWin;
+        [50,20,5,1].forEach(v => {
+          while (remain >= v) {
+            state.myChips[v] = (state.myChips[v] || 0) + 1;
+            remain -= v;
+          }
+        });
+      }
+
+      state.players.filter(p => p.isAI).forEach(p => {
+        let win = 0;
+        for (const [spot, amount] of Object.entries(p.bets || {})) {
+          win += calcPayout(spot, amount, result);
+        }
+        p.money += win;
+        p.bets = {};
+      });
+
+      // 履歴・累計（スピン前のベット額で損益計算）
+      const spent = Object.values(state.currentBets).reduce((a,b)=>a+b, 0);
+      const delta = myWin - spent;
+      const color = result === 0 ? 'green' : (REDS.has(result) ? 'red' : 'black');
+      state.history.push({ num: result, color, delta, round: state.round });
+      if (state.history.length > 50) state.history.shift();
+      state.totalProfit += delta;
+      state.spunRounds++;
+      if (myWin > 0) state.hits++;
+      renderHistory();
+
+      state.lastBets = { ...state.currentBets };
+      state.currentBets = {};
+      state.round++;
+      $('round-num').textContent = state.round;
+
+      updateBalance();
+      renderChips();
+      updateBetVisuals();
+      renderPlayers();
+
+      if (myWin > 0) showMessage(`当たり！ +${formatMoney(myWin)}`, 4000);
+      else showMessage(`結果は ${result} …残念`, 3500);
+
+      // 次のラウンドへ
+      setTimeout(() => {
+        if (me && me.money <= 0 && Object.values(state.myChips).every(c => c <= 0)) {
+          alert('所持金がなくなりました… ゲームオーバー');
+          backToTitle();
+          return;
+        }
+        beginBettingRound();
+      }, 2800);
+    }
+
+    // ===================== UI更新 =====================
+    function updateBalance() {
+      const me = state.players.find(p => p.isYou);
+      $('balance').textContent = formatMoney(me ? me.money : 0);
+    }
+
+    function renderPlayers() {
+      const bar = $('players-bar');
+      bar.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const card = document.createElement('div');
+        let cls = 'player-card';
+        if (p.isYou) cls += ' you';
+        else if (p.isAI) cls += ' ai';
+        else cls += ' human';
+        if (state.phase === 'betting' && idx === state.currentTurnIndex) cls += ' active-turn';
+        card.className = cls;
+
+        const betSum = Object.values(p.bets || {}).reduce((a,b) => a+b, 0);
+        let statusHtml = '';
+        if (state.phase === 'betting') {
+          if (idx === state.currentTurnIndex) {
+            statusHtml = p.isAI
+              ? '<div class="status-tag thinking">思考中…</div>'
+              : '<div class="status-tag betting">ベット中</div>';
+          } else if (idx < state.currentTurnIndex) {
+            statusHtml = '<div class="status-tag done">完了</div>';
+          } else {
+            statusHtml = '<div class="status-tag waiting">待機</div>';
+          }
+        } else if (state.phase === 'ready-spin' || state.phase === 'spinning') {
+          statusHtml = betSum > 0
+            ? '<div class="status-tag done">ベット済</div>'
+            : '<div class="status-tag waiting">見送り</div>';
+        }
+
+        const initial = (p.name || '?')[0].toUpperCase();
+        card.innerHTML = `
+          <div class="avatar">${p.isAI ? '🤖' : initial}</div>
+          <div class="name">${p.name}${p.isYou ? ' (あなた)' : ''}</div>
+          <div class="money">${formatMoney(p.money)}</div>
+          ${betSum > 0 ? `<div class="bet-amount">ベット $${betSum}</div>` : ''}
+          ${statusHtml}
+        `;
+        bar.appendChild(card);
+      });
+
+      // ルーム情報
+      if (state.mode === 'friend' && state.roomCode) {
+        $('room-info-bar').classList.add('show');
+        $('room-code-live').textContent = state.roomCode;
+        const humans = state.players.filter(p => !p.isAI).length;
+        $('room-slots').textContent = `${state.players.length}/${state.targetPlayers}（人 ${humans}）`;
+      } else {
+        $('room-info-bar').classList.remove('show');
+      }
+    }
+
+    function renderHistory() {
+      const list = $('history-list');
+      if (!state.history.length) {
+        list.innerHTML = '<div class="hist-empty">まだ履歴がありません</div>';
+      } else {
+        list.innerHTML = state.history.slice().reverse().map(h => `
+          <div class="hist-item">
+            <div class="hist-num ${h.color}">${h.num}</div>
+            <div class="hist-result">R${h.round} · ${h.color.toUpperCase()}</div>
+            <div class="hist-delta ${h.delta >= 0 ? 'win' : 'lose'}">${h.delta >= 0 ? '+' : ''}${formatMoney(h.delta)}</div>
+          </div>
+        `).join('');
+      }
+      const profitEl = $('stat-profit');
+      profitEl.textContent = (state.totalProfit >= 0 ? '+' : '') + formatMoney(state.totalProfit);
+      profitEl.className = 'val ' + (state.totalProfit > 0 ? 'plus' : state.totalProfit < 0 ? 'minus' : '');
+      $('stat-hitrate').textContent = state.spunRounds
+        ? Math.round((state.hits / state.spunRounds) * 100) + '%'
+        : '-';
+      $('stat-rounds').textContent = state.spunRounds;
+    }
+
+    // ===================== ゲーム開始 =====================
+    function startGame(mode, playerCount) {
+      state.mode = mode;
+      state.targetPlayers = playerCount;
+      state.round = 1;
+      state.myChips = { ...START_CHIPS };
+      state.currentBets = {};
+      state.lastBets = {};
+      state.selectedChip = 5;
+      state.spinning = false;
+      state.phase = 'betting';
+      state.currentTurnIndex = 0;
+      ball.visible = false;
+      state.history = [];
+      state.totalProfit = 0;
+      state.hits = 0;
+      state.spunRounds = 0;
+
+      state.players = [{
+        id: 'you', name: 'Player', isYou: true, isAI: false, money: 100, bets: {}
+      }];
+      for (let i = 1; i < playerCount; i++) {
+        state.players.push({
+          id: 'ai' + i, name: 'AI-' + i, isYou: false, isAI: true, money: 100, bets: {}
+        });
+      }
+
+      $('title-screen').classList.add('hidden');
+      $('game-screen').classList.add('active');
+      buildBetTable();
+      renderChips();
+      renderPlayers();
+      renderHistory();
+      updateBalance();
+      updateBetVisuals();
+      drawWheel();
+      beginBettingRound();
+    }
+
+    function backToTitle() {
+      clearInterval(state.turnTimer);
+      $('game-screen').classList.remove('active');
+      $('title-screen').classList.remove('hidden');
+      document.querySelectorAll('.modal').forEach(m => m.classList.remove('show'));
+    }
+
+    // ===================== イベント =====================
+    $('btn-ai').addEventListener('click', () => {
+      state._pendingMode = 'ai';
+      $('modal-players').classList.add('show');
+    });
+    $('btn-friend-create').addEventListener('click', () => {
+      state._pendingMode = 'friend-create';
+      $('modal-players').classList.add('show');
+    });
+    $('btn-friend-join').addEventListener('click', () => {
+      $('modal-join').classList.add('show');
+      $('join-code').value = '';
+      $('join-code').focus();
+    });
+
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+
+    $('confirm-players').addEventListener('click', () => {
+      const count = parseInt(document.querySelector('.count-btn.selected').dataset.count);
+      $('modal-players').classList.remove('show');
+      if (state._pendingMode === 'ai') {
+        startGame('ai', count);
+      } else if (state._pendingMode === 'friend-create') {
+        state.roomCode = generateRoomCode();
+        $('room-code-text').textContent = state.roomCode;
+        state._pendingCount = count;
+        // ロビー枠表示
+        const slots = $('lobby-slots');
+        let html = '';
+        for (let i = 0; i < count; i++) {
+          if (i === 0) {
+            html += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.6rem;background:rgba(212,175,55,0.1);border-radius:6px;border:1px solid rgba(212,175,55,0.3);">
+              <span style="width:28px;height:28px;border-radius:50%;background:#3a3a55;display:flex;align-items:center;justify-content:center;font-size:0.8rem;">P</span>
+              <span style="color:var(--gold-light);font-size:0.9rem;">あなた（ホスト）</span>
+              <span style="margin-left:auto;font-size:0.72rem;color:#4ade80;">参加済</span>
+            </div>`;
+          } else {
+            html += `<div style="display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.6rem;background:rgba(0,0,0,0.25);border-radius:6px;border:1px dashed rgba(255,255,255,0.12);">
+              <span style="width:28px;height:28px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:#666;">?</span>
+              <span style="color:#777;font-size:0.9rem;">空きスロット ${i}</span>
+              <span style="margin-left:auto;font-size:0.72rem;color:#888;">待機中</span>
+            </div>`;
+          }
+        }
+        slots.innerHTML = html;
+        $('modal-room-created').classList.add('show');
+      }
+    });
+
+    $('start-with-ai').addEventListener('click', () => {
+      $('modal-room-created').classList.remove('show');
+      startGame('friend', state._pendingCount);
+      showMessage(`ルーム ${state.roomCode} をAIで埋めて開始（デモ）`);
+    });
+    $('cancel-room').addEventListener('click', () => $('modal-room-created').classList.remove('show'));
+    $('join-confirm').addEventListener('click', () => {
+      const code = $('join-code').value.trim().toUpperCase();
+      if (code.length !== 5) { alert('5桁のコードを入力してください'); return; }
+      $('modal-join').classList.remove('show');
+      startGame('friend', 2);
+      showMessage(`ルーム ${code} に参加（デモモード）`);
+    });
+    $('join-cancel').addEventListener('click', () => $('modal-join').classList.remove('show'));
+
+    $('btn-back').addEventListener('click', backToTitle);
+    $('btn-spin').addEventListener('click', doSpin);
+    $('btn-clear').addEventListener('click', clearBets);
+    $('btn-rebet').addEventListener('click', rebet);
+    $('btn-done').addEventListener('click', () => {
+      if (state.phase === 'betting' && isMyTurn()) {
+        endCurrentTurn();
+      }
+    });
+
+    // サイドパネル
+    function openPanel(id) {
+      document.querySelectorAll('.side-panel').forEach(p => p.classList.remove('open'));
+      $(id).classList.add('open');
+    }
+    function closePanels() {
+      document.querySelectorAll('.side-panel').forEach(p => p.classList.remove('open'));
+    }
+    $('btn-history').addEventListener('click', () => {
+      renderHistory();
+      openPanel('panel-history');
+    });
+    $('btn-rules').addEventListener('click', () => openPanel('panel-rules'));
+    document.querySelectorAll('.side-panel-close').forEach(btn => {
+      btn.addEventListener('click', closePanels);
+    });
+
+    drawWheel();
+  </script>
+</body>
+</html>
